@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>для тебя</title>
+<meta name="claude:search" content="Розовый лотос из букв распускается на чёрном фоне под подписью «для тебя». Касание запускает цветение заново.">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+h1{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12vh);left:0;right:0;margin:0;text-align:center;color:#eee;font:300 22px system-ui,sans-serif;letter-spacing:.08em}
+</style></head><body>
+<h1>для тебя</h1><canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),WORD='123456789';
+let W,H,S,G=8,cache={},start=performance.now();
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);S=Math.min(W*.46,H*.3);G=Math.max(7,S/22);cache={}}
+function glyph(ch,col){const k=ch+col;if(!cache[k]){const e=document.createElement('canvas'),n=Math.ceil(G*2);e.width=e.height=n*2;const g=e.getContext('2d');g.scale(2,2);g.font='bold '+G+'px monospace';g.textAlign='center';g.textBaseline='middle';g.fillStyle=col;g.fillText(ch,n/2,n/2);cache[k]=[e,n]}return cache[k]}
+// кольца лепестков: число, длина, ширина, угол в раскрытом виде, поворот, задержка
+const L=[[10,1.05,.27,.12,0,0],[9,.94,.25,.48,.33,.12],[8,.8,.22,.85,.1,.24],[6,.62,.18,1.18,.45,.36]];
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+function frame(now){
+ const t=((now-start)/1000)%13.5,yaw=t*.25,pitch=.62,P=[];
+ x.clearRect(0,0,W,H);
+ L.forEach(([n,len,wid,open,off,delay],l)=>{
+  const b=ease((t-.4-delay)/3.6),el=1.5-(1.5-open)*b;
+  for(let i=0;i<n;i++){
+   const a=i/n*6.283+off+yaw,ca=Math.cos(a),sa=Math.sin(a);
+   for(let j=0;j<=24;j++){const u=j/24,w=wid*Math.pow(Math.sin(Math.PI*Math.pow(u,.8)),.8)*(.55+.45*b);
+    for(let q=-6;q<=6;q++){const v=q/6;
+     const e=el+(u-.35)*(.35+.45*b);
+     const r=.08+len*u*Math.cos(el+(u-.5)*.5*(1-b));
+     const y=len*u*Math.sin(e)+v*v*w*.45;
+     const X=r*ca-v*w*sa,Z=r*sa+v*w*ca;
+     const Y=y*Math.cos(pitch)-Z*Math.sin(pitch),D=Z*Math.cos(pitch)+y*Math.sin(pitch);
+     const light=.25+.6*u+(Math.abs(q)>4?.22:0)+D*.18-(q==0?.12:0);
+     P.push([D,X,Y,light,i+j+q+l*3,P.length]);
+    }}}});
+ // жёлтая сердцевина
+ for(let i=0;i<90;i++){const r=.17*Math.sqrt(i/90),a=i*2.4+yaw,Z=r*Math.sin(a),y=.2;P.push([Z*Math.cos(pitch)+y*Math.sin(pitch),r*Math.cos(a),y*Math.cos(pitch)-Z*Math.sin(pitch),2,i,P.length])}
+ P.sort((p,q)=>p[0]-q[0]);
+ const cols=['#4a0a2a','#7d1147','#b51b66','#e23c88','#ff77b0','#ffb3d3','#fff0f7'];
+ const rnd=n=>{const s=Math.sin(n*12.9898)*43758.5453;return s-Math.floor(s)};
+ for(const [D,X,Y,li,k,id] of P){
+  const e=Math.max(0,t-8.5-rnd(id)*1.2);
+  if(e>=2.8)continue;
+  const dx=(rnd(id+1)-.5+X*.6)*e*S*.45+Math.sin(e*3+rnd(id+2)*6)*e*8;
+  const dy=(rnd(id+3)-.55)*e*S*.35+e*e*S*.08;
+  x.globalAlpha=1-e/2.8;
+  const f=3.2/(3.2-D),col=li>=2?'#ffd25a':cols[Math.max(0,Math.min(6,Math.floor(li*6)))];
+  const [img,n]=glyph(WORD[(k%9+9)%9],col);
+  x.drawImage(img,W/2+X*S*f-n/2+dx,H*.57-Y*S*f-n/2+dy,n,n);
+ }
+ requestAnimationFrame(frame);
+}
+addEventListener('resize',size);c.addEventListener('pointerdown',()=>start=performance.now());
+size();requestAnimationFrame(frame);
+window.Telegram?.WebApp?.expand();
+</script></body></html>
